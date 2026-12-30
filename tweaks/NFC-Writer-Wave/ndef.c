@@ -116,3 +116,27 @@ wave_cc_action wave_cc_check(const uint8_t current[4], const wave_chip *chip) {
 	if (!memcmp(current, chip->cc, 4)) return WAVE_CC_READY;
 	return memcmp(current, "\0\0\0\0", 4) ? WAVE_CC_INCOMPATIBLE : WAVE_CC_WRITE;
 }
+
+static int hexval(char ch) {
+	if (ch >= '0' && ch <= '9') return ch - '0';
+	if (ch >= 'a' && ch <= 'f') return ch - 'a' + 10;
+	if (ch >= 'A' && ch <= 'F') return ch - 'A' + 10;
+	return -1;
+}
+
+size_t wave_hex_parse(const char *s, uint8_t *out, size_t cap) {
+	size_t n = 0;
+	int hi = -1;
+	for (; *s; s++) {
+		if (*s == ' ' || *s == ':' || *s == '-' || *s == '\n' || *s == '\t' || *s == '\r') continue;
+		int v = hexval(*s);
+		if (v < 0) return WAVE_HEX_BAD;
+		if (hi < 0) hi = v;
+		else {
+			if (n >= cap) return WAVE_HEX_BAD;
+			out[n++] = (uint8_t)(hi << 4 | v);
+			hi = -1;
+		}
+	}
+	return hi < 0 ? n : WAVE_HEX_BAD;  // sin medio byte suelto
+}

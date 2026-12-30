@@ -84,6 +84,7 @@ typedef id<NFCTag, NFCNDEFTag> AnyTag;
 		if (session != self->_session) return;
 		if (error) return [self fail:@"No se pudo conectar con la etiqueta. No la muevas y prueba otra vez."];
 		if (self->_mode == WaveModeFormat) return [self format:tag info:info];
+		if (self->_mode >= WaveModeReadRaw) return [self advanced:tag info:info];
 		[tag queryNDEFStatusWithCompletionHandler:^(NFCNDEFStatus status, NSUInteger capacity, NSError *e) {
 			if (session != self->_session) return;
 			if (e && self->_mode != WaveModeDump) return [self fail:@"Se perdió la etiqueta antes de leerla. Prueba otra vez."];
@@ -159,7 +160,10 @@ typedef id<NFCTag, NFCNDEFTag> AnyTag;
 			}];
 			return;
 		}
-		case WaveModeFormat: return;
+		case WaveModeFormat:
+		case WaveModeReadRaw:
+		case WaveModeWriteRaw:
+		case WaveModeCommand: return;
 	}
 }
 
@@ -224,6 +228,76 @@ static NSData *Bytes(const uint8_t *b, NSUInteger n) { return [NSData dataWithBy
 
 - (BOOL)acknowledged:(NSData *)response {
 	return response.length == 1 && (*(const uint8_t *)response.bytes & 0x0F) == 0x0A;
+}
+
+#pragma mark - Bloques y comandos crudos (reprogramador)
+
+// Lee o escribe un bloque suelto, o envía un comando. Solo con los chips que iOS deja manejar por
+// CoreNFC: NTAG, Ultralight e ISO 15693. iOS no da acceso a MIFARE Classic (Crypto1) ni permite emular.
+- (void)advanced:(AnyTag)any info:(NSMutableDictionary *)info {
+	NSDictionary *op = self.advancedOp;
+	id<NFCMiFareTag> mifare = any.type == NFCTagTypeMiFare ? [any asNFCMiFareTag] : nil;
+	id<NFCISO15693Tag> iso = any.type == NFCTagTypeISO15693 ? [any asNFCISO15693Tag] : nil;
+
+	if (_mode == WaveModeCommand) {
+		NSData *cmd = op[@"command"];
+		if (!mifare) return [self fail:@"Enviar comandos solo funciona con etiquetas tipo A (NTAG, Ultralight, DESFire…)."];
+		[self command:cmd to:mifare done:^(NSData *response) {
+			if (!response) return [self fail:@"La etiqueta no respondió o rechazó el comando."];
+			info[@"result"] = [NSString stringWithFormat:@"Enviado:\n%@\n\nRespuesta (%lu bytes):\n%@",
+				WaveHex(cmd, @" "), (unsigned long)response.length, response.length ? WaveHex(response, @" ") : @"(vacía)"];
+			[self finish:info message:@"Comando enviado"];
+		}];
+		return;
+	}
+
+	NSUInteger block = [op[@"page"] unsignedIntegerValue];
+	if (_mode == WaveModeReadRaw) {
+		if (mifare) {
+			// READ (0x30) devuelve 16 bytes: el bloque pedido y los tres siguientes
+			[self command:Bytes((uint8_t[]){0x30, (uint8_t)block}, 2) to:mifare done:^(NSData *data) {
+				if (data.length < 4) return [self fail:@"No se pudo leer. ¿Existe esa página en este chip?"];
+				info[@"result"] = [NSString stringWithFormat:@"Página %lu:\n%@", (unsigned long)block, WaveHex([data subdataWithRange:NSMakeRange(0, 4)], @" ")];
+				[self finish:info message:@"Página leída"];
+			}];
+		} else if (iso) {
+			NFCTagReaderSession *session = _session;
+			[iso readSingleBlockWithRequestFlags:NFCISO15693RequestFlagHighDataRate blockNumber:(uint8_t)block completionHandler:^(NSData *data, NSError *error) {
+				if (session != self->_session) return;
+				if (error || !data.length) return [self fail:@"No se pudo leer. ¿Existe ese bloque en esta etiqueta?"];
+				info[@"result"] = [NSString stringWithFormat:@"Bloque %lu:\n%@", (unsigned long)block, WaveHex(data, @" ")];
+				[self finish:info message:@"Bloque leído"];
+			}];
+		} else {
+			[self fail:@"Leer bloques solo funciona con NTAG, Ultralight e ISO 15693."];
+		}
+		return;
+	}
+
+	// WaveModeWriteRaw: escribe y vuelve a leer para comprobar
+	NSData *data = op[@"data"];
+	if (mifare) {
+		if (data.length != 4) return [self fail:@"Una página de NTAG/Ultralight son 4 bytes (8 dígitos)."];
+		const uint8_t *d = data.bytes;
+		[self command:Bytes((uint8_t[]){0xA2, (uint8_t)block, d[0], d[1], d[2], d[3]}, 6) to:mifare done:^(NSData *ack) {
+			if (![self acknowledged:ack]) return [self fail:@"La etiqueta rechazó la escritura (página protegida o bloqueada)."];
+			[self command:Bytes((uint8_t[]){0x30, (uint8_t)block}, 2) to:mifare done:^(NSData *back) {
+				if (back.length < 4 || memcmp(back.bytes, d, 4)) return [self fail:@"Se escribió, pero no coincide al releer. Comprueba la página."];
+				info[@"result"] = [NSString stringWithFormat:@"Página %lu escrita:\n%@", (unsigned long)block, WaveHex(data, @" ")];
+				[self finish:info message:@"Página escrita y comprobada"];
+			}];
+		}];
+	} else if (iso) {
+		NFCTagReaderSession *session = _session;
+		[iso writeSingleBlockWithRequestFlags:NFCISO15693RequestFlagHighDataRate blockNumber:(uint8_t)block dataBlock:data completionHandler:^(NSError *error) {
+			if (session != self->_session) return;
+			if (error) return [self fail:@"La etiqueta rechazó la escritura (bloqueada o el bloque no mide lo mismo)."];
+			info[@"result"] = [NSString stringWithFormat:@"Bloque %lu escrito:\n%@", (unsigned long)block, WaveHex(data, @" ")];
+			[self finish:info message:@"Bloque escrito"];
+		}];
+	} else {
+		[self fail:@"Escribir bloques solo funciona con NTAG, Ultralight e ISO 15693."];
+	}
 }
 
 #pragma mark - Memoria

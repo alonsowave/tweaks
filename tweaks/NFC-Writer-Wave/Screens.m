@@ -32,6 +32,16 @@ static NSString *DateText(NSDate *date) {
 	return [NSDateFormatter localizedStringFromDate:date dateStyle:NSDateFormatterMediumStyle timeStyle:NSDateFormatterShortStyle];
 }
 
+// Lee bytes en hexadecimal escritos por la persona; nil si hay algo que no es hexadecimal
+static NSData *HexData(NSString *text) {
+	const char *c = text.UTF8String ?: "";
+	NSMutableData *d = [NSMutableData dataWithLength:strlen(c) / 2 + 1];
+	size_t n = wave_hex_parse(c, d.mutableBytes, d.length);
+	if (n == WAVE_HEX_BAD) return nil;
+	d.length = n;
+	return d;
+}
+
 @interface WaveTable : UITableViewController
 - (UITableViewCell *)cell:(NSString *)title detail:(NSString *)detail symbol:(NSString *)symbol;
 - (UITableViewCell *)button:(NSString *)title symbol:(NSString *)symbol;
@@ -105,7 +115,7 @@ static void RecordMenu(UIViewController *on, UIView *from, WaveRecord *record) {
 @implementation WaveDump
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = @"Memoria";
+	if (!self.title) self.title = @"Memoria";
 	UITextView *v = [[UITextView alloc] initWithFrame:self.view.bounds];
 	v.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
 	v.editable = NO;
@@ -491,6 +501,103 @@ static NSArray<NSArray *> *RecordKinds(void) {
 }
 @end
 
+#pragma mark - Avanzado (reprogramador)
+
+@interface WaveAdvanced : WaveTable
+@end
+
+@implementation WaveAdvanced
+- (void)viewDidLoad {
+	[super viewDidLoad];
+	self.title = @"Avanzado";
+}
+
+- (NSArray *)rows {
+	return @[@[@"Leer una página o bloque", @"arrow.down.doc"], @[@"Escribir en una página o bloque", @"arrow.up.doc"], @[@"Enviar un comando", @"terminal"]];
+}
+
+- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return self.rows.count; }
+- (NSString *)tableView:(UITableView *)t titleForFooterInSection:(NSInteger)s {
+	return @"Funciona con NTAG, Ultralight e ISO 15693, los chips que iOS deja manejar por CoreNFC. iOS no da acceso a MIFARE Classic (su cifrado Crypto1) ni permite que una app emule una tarjeta.";
+}
+
+- (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)i {
+	return [self button:self.rows[i.row][0] symbol:self.rows[i.row][1]];
+}
+
+// Pide datos con un cuadro de texto antes de acercar la etiqueta. fields: @[marcador, tipo de teclado]
+- (void)ask:(NSString *)title message:(NSString *)message fields:(NSArray<NSArray *> *)fields do:(void (^)(NSArray<NSString *> *values))go {
+	UIAlertController *a = [UIAlertController alertControllerWithTitle:title message:message preferredStyle:UIAlertControllerStyleAlert];
+	for (NSArray *f in fields)
+		[a addTextFieldWithConfigurationHandler:^(UITextField *field) {
+			field.placeholder = f[0];
+			field.keyboardType = [f[1] integerValue];
+			field.autocapitalizationType = UITextAutocapitalizationTypeNone;
+			field.autocorrectionType = UITextAutocorrectionTypeNo;
+		}];
+	[a addAction:[UIAlertAction actionWithTitle:@"Cancelar" style:UIAlertActionStyleCancel handler:nil]];
+	[a addAction:[UIAlertAction actionWithTitle:@"Continuar" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+		NSMutableArray *v = [NSMutableArray array];
+		for (UITextField *field in a.textFields) [v addObject:field.text ?: @""];
+		go(v);
+	}]];
+	[self presentViewController:a animated:YES completion:nil];
+}
+
+- (void)showResult:(NSString *)text {
+	WaveDump *d = [WaveDump new];
+	d.title = @"Resultado";
+	d.text = text;
+	[self.navigationController pushViewController:d animated:YES];
+}
+
+- (BOOL)badBlock:(NSString *)entered number:(NSInteger *)out {
+	*out = entered.integerValue;
+	return !entered.length || *out < 0 || *out > 255;
+}
+
+- (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)i {
+	[t deselectRowAtIndexPath:i animated:YES];
+	NSArray *page = @[@[@"Página o bloque (p. ej. 4)", @(UIKeyboardTypeNumberPad)]];
+	if (i.row == 0) {
+		[self ask:@"Leer" message:@"¿Qué página o bloque quieres leer?" fields:page do:^(NSArray *v) {
+			NSInteger n;
+			if ([self badBlock:v[0] number:&n]) return ShowAlert(self, @"Número no válido", @"Pon un número entre 0 y 255.");
+			WaveReader.shared.advancedOp = @{@"page": @(n)};
+			[WaveReader.shared start:WaveModeReadRaw records:nil done:^(WaveTag *tag, NSString *error) {
+				if (!tag) return ShowAlert(self, @"No se pudo leer", error);
+				[self showResult:tag[@"result"]];
+			}];
+		}];
+	} else if (i.row == 1) {
+		NSArray *fields = @[page[0], @[@"Bytes en hexadecimal (p. ej. DE AD BE EF)", @(UIKeyboardTypeASCIICapable)]];
+		[self ask:@"Escribir" message:@"Página o bloque y los bytes que se escriben." fields:fields do:^(NSArray *v) {
+			NSInteger n;
+			if ([self badBlock:v[0] number:&n]) return ShowAlert(self, @"Número no válido", @"Pon un número entre 0 y 255.");
+			NSData *data = HexData(v[1]);
+			if (!data.length) return ShowAlert(self, @"Bytes no válidos", @"Escribe los bytes en hexadecimal, por ejemplo DE AD BE EF.");
+			Confirm(self, @"¿Escribir en el bloque?", [NSString stringWithFormat:@"Se sobrescribe el bloque %ld con %lu bytes. Si es una página de bloqueo o de configuración, la etiqueta puede quedar inservible para siempre.", (long)n, (unsigned long)data.length], @"Escribir", ^{
+				WaveReader.shared.advancedOp = @{@"page": @(n), @"data": data};
+				[WaveReader.shared start:WaveModeWriteRaw records:nil done:^(WaveTag *tag, NSString *error) {
+					if (!tag) return ShowAlert(self, @"No se pudo escribir", error);
+					[self showResult:tag[@"result"]];
+				}];
+			});
+		}];
+	} else {
+		[self ask:@"Enviar un comando" message:@"Los bytes del comando en hexadecimal. Se envían tal cual a la etiqueta." fields:@[@[@"Comando (p. ej. 30 04)", @(UIKeyboardTypeASCIICapable)]] do:^(NSArray *v) {
+			NSData *cmd = HexData(v[0]);
+			if (!cmd.length) return ShowAlert(self, @"Comando no válido", @"Escribe el comando en hexadecimal, por ejemplo 30 04.");
+			WaveReader.shared.advancedOp = @{@"command": cmd};
+			[WaveReader.shared start:WaveModeCommand records:nil done:^(WaveTag *tag, NSString *error) {
+				if (!tag) return ShowAlert(self, @"No se pudo enviar", error);
+				[self showResult:tag[@"result"]];
+			}];
+		}];
+	}
+}
+@end
+
 #pragma mark - Herramientas
 
 @interface WaveTools : WaveTable
@@ -504,7 +611,8 @@ static NSArray<NSArray *> *RecordKinds(void) {
 
 - (NSArray *)tools {
 	return @[@[@"Leer memoria", @"memorychip", @"NTAG, Ultralight e ISO 15693"], @[@"Borrar etiqueta", @"eraser", @"Quita los registros"],
-		@[@"Dar formato", @"wand.and.stars", @"Prepara una NTAG o Ultralight EV1 en blanco"], @[@"Bloquear para siempre", @"lock", @"La deja en solo lectura"]];
+		@[@"Dar formato", @"wand.and.stars", @"Prepara una NTAG o Ultralight EV1 en blanco"], @[@"Bloquear para siempre", @"lock", @"La deja en solo lectura"],
+		@[@"Avanzado", @"terminal", @"Leer y escribir bloques, enviar comandos"]];
 }
 
 - (NSArray *)options {
@@ -543,7 +651,8 @@ static NSArray<NSArray *> *RecordKinds(void) {
 	if (i.row == 0) return [self run:WaveModeDump];
 	if (i.row == 1) return Confirm(self, @"¿Borrar la etiqueta?", @"Se quitarán todos sus registros.", @"Borrar", ^{ [self run:WaveModeErase]; });
 	if (i.row == 2) return Confirm(self, @"¿Dar formato?", @"Se perderá lo que tenga la etiqueta. En una en blanco, la configuración que se escribe es permanente.", @"Dar formato", ^{ [self run:WaveModeFormat]; });
-	Confirm(self, @"¿Bloquear para siempre?", @"No se podrá volver a escribir en la etiqueta nunca más, ni con esta app ni con otra. No se puede deshacer.", @"Bloquear", ^{ [self run:WaveModeLock]; });
+	if (i.row == 3) return Confirm(self, @"¿Bloquear para siempre?", @"No se podrá volver a escribir en la etiqueta nunca más, ni con esta app ni con otra. No se puede deshacer.", @"Bloquear", ^{ [self run:WaveModeLock]; });
+	[self.navigationController pushViewController:[WaveAdvanced new] animated:YES];
 }
 
 - (void)run:(WaveMode)mode {

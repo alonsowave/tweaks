@@ -41,12 +41,15 @@ extern NSNotificationName const WaveStoreChanged;
 #define WAVE_ACTIONS @"OfferActions"
 
 // Reader.m
-typedef NS_ENUM(NSInteger, WaveMode) { WaveModeRead, WaveModeWrite, WaveModeErase, WaveModeFormat, WaveModeLock, WaveModeDump };
+typedef NS_ENUM(NSInteger, WaveMode) { WaveModeRead, WaveModeWrite, WaveModeErase, WaveModeFormat, WaveModeLock, WaveModeDump,
+	WaveModeReadRaw, WaveModeWriteRaw, WaveModeCommand };
 @interface WaveReader : NSObject <NFCTagReaderSessionDelegate>
 @property (class, readonly) WaveReader *shared;
 // done llega en el hilo principal: con una etiqueta (varias veces en lectura continua) o con un error.
 // Si la persona cancela no se llama.
 - (void)start:(WaveMode)mode records:(NSArray<WaveRecord *> *)records done:(void (^)(WaveTag *tag, NSString *error))done;
+// Para los modos crudos: @"page" (NSNumber), @"data" (NSData a escribir) o @"command" (NSData). Se pone antes de start.
+@property (nonatomic, copy) NSDictionary *advancedOp;
 @end
 
 // Screens.m

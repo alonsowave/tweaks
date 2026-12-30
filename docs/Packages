@@ -24,6 +24,6 @@ Maintainer: alonsowave
 Author: alonsowave
 Section: Utilities
 Filename: debs/NFCWriterWave_1.0.0_rootless_iphoneos-arm64.deb
-Size: 65456
-MD5sum: 1d877c5eeaec6778713843ab6a54928a
-SHA256: 82031cf22ec4f17c3eec95742ebf214193c012a35de15a394cdbe17a21a9f5c2
+Size: 71120
+MD5sum: 24f15326209cfd881766c66fc18246fa
+SHA256: 0293ffcd4648787cb59633b5ef6097423bce5442d3d0c3e63a014e22b5877c7d

@@ -55,6 +55,12 @@ int main(void) {
 		if (wave_text_decode(r, len, &at, &u16)) CHECK(at <= len);
 		free(r);
 	}
+	uint8_t hx[8];
+	CHECK(wave_hex_parse("04:A2 7B-1c", hx, sizeof hx) == 4 && hx[0] == 4 && hx[1] == 0xA2 && hx[2] == 0x7B && hx[3] == 0x1C);
+	CHECK(wave_hex_parse("", hx, sizeof hx) == 0 && wave_hex_parse("  ::  ", hx, sizeof hx) == 0);
+	CHECK(wave_hex_parse("0", hx, sizeof hx) == WAVE_HEX_BAD && wave_hex_parse("0g", hx, sizeof hx) == WAVE_HEX_BAD);
+	CHECK(wave_hex_parse("A1B2", hx, 1) == WAVE_HEX_BAD && wave_hex_parse("ABCDEF", hx, 2) == WAVE_HEX_BAD);
+
 	puts("Pruebas NDEF: todo correcto");
 	return 0;
 }
