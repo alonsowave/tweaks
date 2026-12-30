@@ -1,0 +1,17 @@
+Origin: Tweaks de alonsowave
+Label: Tweaks de alonsowave
+Suite: stable
+Version: 1.0
+Codename: ios
+Architectures: iphoneos-arm iphoneos-arm64
+Components: main
+Description: Tweaks para iOS con jailbreak
+Date: Wed, 30 Dec 2026 22:55:45 GMT
+MD5Sum:
+ a26e96c4a2ff71d81251c29d425814f3 832 Packages
+ 18ab7f4250ce8d47eab46138c7b0b41f 511 Packages.gz
+ 66f4033482158911710df44825aafca0 588 Packages.bz2
+SHA256:
+ d054ce84d6bd8746325acbe7266ebe7f2835fa57b3d601ae0b50735734b47f64 832 Packages
+ 9f89ece21ffc8feb8da2d1e58e65ac39629318dc4af25348974de929792f13eb 511 Packages.gz
+ 7b8b4c89fb43339a2ef110763ae1d69ea43ad819e635934d3993883f73bba429 588 Packages.bz2

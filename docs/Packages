@@ -1,0 +1,15 @@
+Package: com.begonecia.supercharged
+Name: BegoneCIA Supercharged
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: Botón del Centro de Control que bloquea el micrófono, la cámara y la ubicación en todo el sistema. Con panel de ajustes para excluir apps y pausar el bloqueo durante las llamadas.
+Depends: ellekit, com.opa334.ccsupport, preferenceloader, com.opa334.altlist
+Conflicts: me.nepeta.begonecia, com.johndie.begonecia, com.supremeinspirit.begonecia
+Replaces: me.nepeta.begonecia, com.johndie.begonecia, com.supremeinspirit.begonecia
+Maintainer: alonsowave
+Author: Nepeta <ominousness@protonmail.com>
+Section: Tweaks
+Filename: debs/BegoneCIASupercharged_1.0.0_rootless_iphoneos-arm64.deb
+Size: 45700
+MD5sum: f3c38c8d654c368ca0d7c9f6422636e4
+SHA256: b43cdd584997f66e782c597d93f611848cb32fadefce8ea1bf7f23af562fa56d

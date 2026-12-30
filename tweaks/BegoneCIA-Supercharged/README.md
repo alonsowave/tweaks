@@ -23,7 +23,7 @@ Sustituye a `com.supremeinspirit.begonecia`, `com.johndie.begonecia` y `me.nepet
 
 El paquete rootless está pensado para iOS 15 hasta 27 y posteriores: no tiene límite superior y comprueba que las clases y los métodos privados existan antes de usarlos. Si una versión no tiene alguno, esa parte se omite (su bloqueo, un botón o la pausa en llamadas) en vez de cerrar el proceso.
 
-Esto no garantiza que todo funcione. BegoneCIA Supercharged todavía no se ha probado en ningún dispositivo, y necesita un jailbreak con ElleKit, CCSupport, PreferenceLoader y AltList para esa versión de iOS. Al instalarlo en una versión nueva, comprueba micrófono, cámara y ubicación uno por uno antes de confiar en él.
+Esto no garantiza que todo funcione. BegoneCIA Supercharged se ha compilado en un iPhone 11 con iOS 18.5, pero su funcionamiento todavía no se ha probado, y necesita un jailbreak con ElleKit, CCSupport, PreferenceLoader y AltList para esa versión de iOS. Al instalarlo en una versión nueva, comprueba micrófono, cámara y ubicación uno por uno antes de confiar en él.
 
 ## Límites
 
@@ -42,7 +42,7 @@ Por debajo de iOS 17 el panel es un plist de PreferenceLoader (`prefs/BegoneCIAS
 
 ## Compilar
 
-GitHub Actions compila los paquetes en macOS y los publica en la fuente con cada cambio (`ci.sh`).
+En un iPhone rootless con `theos-dependencies`: `sh compilar-iphone.sh`. En macOS, con GitHub Actions: `ci.sh`.
 
 También se puede en el dispositivo, con clang de Procursus y los SDK de Theos: `make deb` (rootless) y `make legacy-deb` (rootful). El código crea sus clases en tiempo de ejecución y no usa literales `@""`, porque ese compilador no los firma para arm64e; mantenlo así salvo que uses las herramientas de Apple.
 

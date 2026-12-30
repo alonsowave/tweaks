@@ -8,10 +8,10 @@ Todos mis tweaks para iOS con jailbreak, en un solo repositorio y una sola fuent
 | --- | --- |
 | [BegoneCIA Supercharged](tweaks/BegoneCIA-Supercharged) | Bloquea micrófono, cámara y ubicación desde el Centro de Control |
 
-## Añadir un tweak
+## Añadir o actualizar un tweak
 
-1. Crea `tweaks/<Nombre>/` con el código y su licencia.
-2. Añade un `ci.sh` que compile el tweak y copie los `.deb` a `$OUT`. Recibe en `$SDK` la ruta del SDK de iOS 16.5 de Theos.
-3. Añádelo a la tabla y sube el cambio a `main`: GitHub Actions compila todo y actualiza la fuente.
+1. Pon el código y su licencia en `tweaks/<Nombre>/` y añádelo a la tabla. Si es una actualización, sube su número de versión.
+2. Compílalo y copia el `.deb` a `docs/debs/`, quitando el de la versión anterior.
+3. Ejecuta `python scripts/index.py docs` y sube todo a `main`. GitHub Pages publica `docs/`.
 
-Para que Sileo ofrezca una actualización hay que subir el número de versión del tweak. La fuente solo guarda la última versión de cada uno. Si un tweak no compila, no se publica nada y la fuente se queda como estaba.
+El `.deb` se puede compilar en un iPhone con Dopamine y el paquete `theos-dependencies` (ver `tweaks/BegoneCIA-Supercharged/compilar-iphone.sh`), o en un Mac de GitHub lanzando a mano la acción «Compilar», que usa el `ci.sh` de cada tweak y deja los `.deb` como archivos descargables.

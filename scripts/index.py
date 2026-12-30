@@ -1,5 +1,20 @@
-"""Genera la fuente APT: python3 scripts/index.py <carpeta con debs/>"""
-import bz2, email.utils, gzip, hashlib, html, pathlib, subprocess, sys
+"""Genera la fuente APT a partir de docs/debs/: python scripts/index.py docs"""
+import bz2, email.utils, gzip, hashlib, html, io, pathlib, re, sys, tarfile
+
+
+def read_control(data):
+    """Texto de control de un .deb (archivo ar con control.tar.xz o .gz)"""
+    if data[:8] != b'!<arch>\n':
+        raise ValueError('no es un .deb')
+    at = 8
+    while at < len(data):
+        name, size = data[at:at + 16].decode().strip().rstrip('/'), int(data[at + 48:at + 58])
+        if name.startswith('control.tar'):
+            with tarfile.open(fileobj=io.BytesIO(data[at + 60:at + 60 + size])) as tar:
+                return tar.extractfile(next(m for m in tar if m.name.lstrip('./') == 'control')).read().decode('utf-8').strip()
+        at += 60 + size + size % 2
+    raise ValueError('sin control.tar')
+
 
 URL = 'https://alonsowave.github.io/tweaks/'
 site = pathlib.Path(sys.argv[1])
@@ -7,13 +22,14 @@ root = pathlib.Path(__file__).resolve().parent.parent
 stanzas, items, seen = [], [], set()
 
 for deb in sorted((site / 'debs').glob('*.deb')):
-    control = subprocess.check_output(['dpkg-deb', '-f', str(deb)], text=True, encoding='utf-8').strip()
-    get = lambda f: subprocess.check_output(['dpkg-deb', '-f', str(deb), f], text=True, encoding='utf-8').strip()
+    data = deb.read_bytes()
+    control = read_control(data)
+    fields = dict(re.findall(r'^([\w-]+): (.*)$', control, re.M))
+    get = lambda f: fields.get(f, '')
     key = (get('Package'), get('Version'), get('Architecture'))
     if key in seen or not all(key):
         sys.exit(f'paquete repetido o incompleto: {deb.name} {key}')
     seen.add(key)
-    data = deb.read_bytes()
     stanzas.append(f'{control}\nFilename: debs/{deb.name}\nSize: {len(data)}\n'
                    f'MD5sum: {hashlib.md5(data).hexdigest()}\nSHA256: {hashlib.sha256(data).hexdigest()}\n')
     kind = 'rootless' if key[2] == 'iphoneos-arm64' else 'rootful'
@@ -31,7 +47,7 @@ release = ('Origin: Tweaks de alonsowave\nLabel: Tweaks de alonsowave\nSuite: st
            f'Date: {email.utils.formatdate(usegmt=True)}\n')
 for title, algorithm in (('MD5Sum', 'md5'), ('SHA256', 'sha256')):
     release += title + ':\n' + ''.join(f' {hashlib.new(algorithm, d).hexdigest()} {len(d)} {n}\n' for n, d in files.items())
-(site / 'Release').write_text(release, encoding='utf-8')
+(site / 'Release').write_bytes(release.encode())
 page = (root / 'web/index.html').read_text(encoding='utf-8')
-(site / 'index.html').write_text(page.replace('{{URL}}', URL).replace('{{ITEMS}}', '\n'.join(items)), encoding='utf-8')
+(site / 'index.html').write_bytes(page.replace('{{URL}}', URL).replace('{{ITEMS}}', '\n'.join(items)).encode())
 (site / 'CydiaIcon.png').write_bytes((root / 'web/CydiaIcon.png').read_bytes())
