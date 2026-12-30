@@ -2,7 +2,7 @@
 
 Todos mis tweaks para iOS con jailbreak, en un solo repositorio y una sola fuente para Sileo o Zebra:
 
-`https://alonsoqramos99.github.io/tweaks/`
+`https://alonsowave.github.io/tweaks/`
 
 | Tweak | Qué hace |
 | --- | --- |

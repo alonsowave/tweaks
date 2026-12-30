@@ -1,7 +1,7 @@
 """Genera la fuente APT: python3 scripts/index.py <carpeta con debs/>"""
 import bz2, email.utils, gzip, hashlib, html, pathlib, subprocess, sys
 
-URL = 'https://alonsoqramos99.github.io/tweaks/'
+URL = 'https://alonsowave.github.io/tweaks/'
 site = pathlib.Path(sys.argv[1])
 root = pathlib.Path(__file__).resolve().parent.parent
 stanzas, items, seen = [], [], set()
@@ -26,7 +26,7 @@ packages = '\n'.join(stanzas).encode()
 files = {'Packages': packages, 'Packages.gz': gzip.compress(packages, mtime=0), 'Packages.bz2': bz2.compress(packages)}
 for name, data in files.items():
     (site / name).write_bytes(data)
-release = ('Origin: Tweaks de alonsoqramos99\nLabel: Tweaks de alonsoqramos99\nSuite: stable\nVersion: 1.0\nCodename: ios\n'
+release = ('Origin: Tweaks de alonsowave\nLabel: Tweaks de alonsowave\nSuite: stable\nVersion: 1.0\nCodename: ios\n'
            'Architectures: iphoneos-arm iphoneos-arm64\nComponents: main\nDescription: Tweaks para iOS con jailbreak\n'
            f'Date: {email.utils.formatdate(usegmt=True)}\n')
 for title, algorithm in (('MD5Sum', 'md5'), ('SHA256', 'sha256')):

@@ -10,14 +10,14 @@ Basado en [BegoneCIA Reworked](https://github.com/supremeinspirit/BegoneCIA-Rewo
 
 ## Instalación
 
-Añade la fuente `https://alonsoqramos99.github.io/tweaks/` en Sileo o Zebra, instala BegoneCIA Supercharged y haz un respring.
+Añade la fuente `https://alonsowave.github.io/tweaks/` en Sileo o Zebra, instala BegoneCIA Supercharged y haz un respring.
 
 | Archivo | Para | Necesita |
 | --- | --- | --- |
 | `BegoneCIASupercharged_…_rootless_iphoneos-arm64.deb` | rootless, iOS 15 o posterior (arm64 y arm64e) | ElleKit, CCSupport, PreferenceLoader, AltList |
 | `BegoneCIASupercharged_…_legacy-rootful_iphoneos-arm.deb` | rootful, iOS 13 y 14 (dispositivos arm64) | un inyector compatible con Substrate, CCSupport, PreferenceLoader, AltList |
 
-Sustituye a `com.supremeinspirit.begonecia`, `com.johndie.begonecia` y `me.nepeta.begonecia`, y copia sus ajustes en el primer respring. El módulo tiene un identificador nuevo, así que hay que añadirlo una vez en Ajustes → Centro de Control. Las opciones están en Ajustes → BegoneCIA Supercharged.
+Sustituye a `com.supremeinspirit.begonecia`, `com.johndie.begonecia` y `me.nepeta.begonecia`, y copia sus ajustes en el primer respring. El módulo tiene un identificador nuevo, así que hay que añadirlo una vez: hasta iOS 17 en Ajustes → Centro de Control, y desde iOS 18 manteniendo pulsado el Centro de Control → Añadir un control. En iOS 18, CCSupport puede perder el botón tras un modo seguro o un reinicio; en ese caso, añádelo de nuevo. Las opciones están en Ajustes → BegoneCIA Supercharged.
 
 ## Versiones de iOS
 
