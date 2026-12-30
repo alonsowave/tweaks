@@ -1,5 +1,5 @@
 # Sirve en macOS, en Linux (clang y lld) y en el propio iPhone (theos-dependencies)
-NAME = NFS Writer Wave
+NAME = NFC Writer Wave
 VERSION = 1.0.0
 SDK ?= /var/jb/theos/sdks/iPhoneOS16.5.sdk
 CC = clang
@@ -9,7 +9,7 @@ LDFLAGS ?=
 CFLAGS = -target arm64-apple-ios15.0 -isysroot $(SDK) -O2 -Wall -Wextra -Wno-unused-parameter -Wno-sign-compare
 SOURCES = main.m Screens.m Reader.m Store.m Records.m ndef.c
 APP = pkg/var/jb/Applications/WriterWave.app
-DEB = NFSWriterWave_$(VERSION)_rootless_iphoneos-arm64.deb
+DEB = NFCWriterWave_$(VERSION)_rootless_iphoneos-arm64.deb
 FILL = sed -e 's/@NAME@/$(NAME)/' -e 's/@VERSION@/$(VERSION)/'
 
 deb: build/WriterWave

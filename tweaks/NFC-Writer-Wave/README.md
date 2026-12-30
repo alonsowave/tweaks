@@ -1,4 +1,4 @@
-# NFS Writer Wave
+# NFC Writer Wave
 
 App para leer y escribir etiquetas NFC, para iPhone con jailbreak rootless.
 
@@ -9,7 +9,7 @@ App para leer y escribir etiquetas NFC, para iPhone con jailbreak rootless.
 
 ## Instalación
 
-Paquete `NFSWriterWave_…_rootless_iphoneos-arm64.deb`: rootless, iOS 15 o posterior, iPhone 7 o posterior. No necesita respring.
+Paquete `NFCWriterWave_…_rootless_iphoneos-arm64.deb`: rootless, iOS 15 o posterior, iPhone 7 o posterior. No necesita respring.
 
 ## Etiquetas
 
