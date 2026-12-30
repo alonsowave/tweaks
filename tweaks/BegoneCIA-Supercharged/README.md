@@ -6,7 +6,7 @@ Botón del Centro de Control que bloquea el micrófono, la cámara y la ubicaci�
 - **Forzar**: mantén pulsado el módulo del Centro de Control (o púlsalo con fuerza) y se abre con dos botones redondos, BegoneCIA y Forzar. Con Forzar activado también se bloquean las apps excluidas y no hay pausa en las llamadas. Forzar se recuerda al desactivar BegoneCIA y vuelve a contar al activarlo. El módulo se ve rojo con BegoneCIA activado y morado con Forzar.
 - **Pausar en llamadas**: un interruptor para Teléfono y apps de llamadas (WhatsApp y similares) y otro para FaceTime. El bloqueo se detiene mientras suena o dura la llamada y se reanuda después. Ambos vienen desactivados.
 
-Basado en [BegoneCIA Reworked](https://github.com/supremeinspirit/BegoneCIA-Reworked) 1.2.0 de supremeinspirit, que parte de BegoneCIA de Nepeta y de su versión rootless de John d_ie. Los métodos de bloqueo son los mismos.
+Basado en [BegoneCIA Reworked](https://github.com/supremeinspirit/BegoneCIA-Reworked) 1.2.0 de supremeinspirit, que parte de BegoneCIA de Nepeta y de su versión rootless de John d_ie. El bloqueo del micrófono es el mismo; el de la cámara y la ubicación se ha rehecho para iOS 17 y 18.
 
 ## Instalación
 
@@ -27,11 +27,14 @@ Esto no garantiza que todo funcione. BegoneCIA Supercharged se ha probado en un 
 
 ## Cambios
 
+- **1.0.2**: la cámara y el GPS ya no llegan a arrancar con el bloqueo activado, y se detienen si estaban en marcha. Antes, las apps que preparaban la cámara de otra forma o usaban la ubicación en directo de iOS 17 se saltaban el bloqueo.
 - **1.0.1**: las apps y los widgets que piden la ubicación una sola vez ya no se cierran con el bloqueo activado; reciben un aviso de que no está disponible. El interruptor de Ajustes pasa a llamarse «Activar BegoneCIA Supercharged».
 - **1.0.0**: primera versión.
 
 ## Límites
 
+- El micrófono se silencia, no se apaga: el punto naranja puede seguir apareciendo, pero la app solo recibe silencio.
+- Los procesos del sistema que no son apps (por ejemplo, Buscar o el vídeo de FaceTime) pueden usar la cámara o la ubicación por su cuenta.
 - En una app excluida, la cámara y la ubicación siempre están libres. El micrófono se silencia de forma central en los procesos de audio, así que solo se libera mientras una app excluida está en primer plano, y entonces para todas las apps.
 - Al pausar por una llamada se liberan micrófono, cámara y ubicación para todo hasta que termina.
 - Forzar solo se cambia desde el Centro de Control.

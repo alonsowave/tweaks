@@ -1,6 +1,7 @@
 // BegoneCIA Supercharged: blocks microphone, camera and location while switched on.
 //
-// Based on BegoneCIA Reworked 1.2.0 (same hooks): apps can be excluded, and blocking can
+// Based on BegoneCIA Reworked 1.2.0 (same microphone hooks; camera and location are kept
+// from starting instead of having their inputs and delegates removed only): apps can be excluded, and blocking can
 // pause while a call is active.
 //
 // SpringBoard is the only process that reads the preferences. It publishes the result as
@@ -141,60 +142,71 @@ static void hookManagerRequestLocation(id self, SEL _cmd) {
 	});
 }
 
-#pragma mark - Camera
+#pragma mark - Camera and location sources
 
-// Sessions that got inputs, and the inputs each one would have without us
-static NSHashTable *sessions;
-static os_unfair_lock sessionsLock = OS_UNFAIR_LOCK_INIT;
-static char inputsKey;
+// Capture sessions, location managers and location updaters are kept from running while we
+// block, however they were set up. Each one that the app has started carries one of these:
+#define SOURCE_RUNNING 1
+// Started by the app, held back by us; it is started for real when blocking ends
+#define SOURCE_HELD 2
 
-static void (*origSessionAddInput)(id, SEL, id);
-static void (*origSessionRemoveInput)(id, SEL, id);
+static NSHashTable *sources;
+static os_unfair_lock sourcesLock = OS_UNFAIR_LOCK_INIT;
+static char sourceKey;
 
-static NSArray *sessionInputs(id session) {
-	return ((NSArray *(*)(id, SEL))objc_msgSend)(session, sel_registerName("inputs"));
+static int sourceState(id source) {
+	return [(NSNumber *)objc_getAssociatedObject(source, &sourceKey) intValue];
 }
 
-static void hookSessionAddInput(id self, SEL _cmd, id input) {
-	if (input) {
-		os_unfair_lock_lock(&sessionsLock);
-		NSMutableArray *wanted = objc_getAssociatedObject(self, &inputsKey);
-		if (!wanted) {
-			wanted = [NSMutableArray arrayWithCapacity:4];
-			objc_setAssociatedObject(self, &inputsKey, wanted, OBJC_ASSOCIATION_RETAIN);
-		}
-		if (![wanted containsObject:input]) [wanted addObject:input];
-		[sessions addObject:self];
-		os_unfair_lock_unlock(&sessionsLock);
-	}
-	if (blocking) return;
-	origSessionAddInput(self, _cmd, input);
+static void setSourceState(id source, int state) {
+	objc_setAssociatedObject(source, &sourceKey, state ? [NSNumber numberWithInt:state] : nil, OBJC_ASSOCIATION_RETAIN);
 }
 
-static void hookSessionRemoveInput(id self, SEL _cmd, id input) {
-	if (input) {
-		os_unfair_lock_lock(&sessionsLock);
-		[(NSMutableArray *)objc_getAssociatedObject(self, &inputsKey) removeObject:input];
-		os_unfair_lock_unlock(&sessionsLock);
-	}
-	// Already taken out by us
-	if (blocking && input && ![sessionInputs(self) containsObject:input]) return;
-	origSessionRemoveInput(self, _cmd, input);
+// Returns whether the source may start now
+static BOOL sourceStarts(id source) {
+	BOOL held = blocking;
+	setSourceState(source, held ? SOURCE_HELD : SOURCE_RUNNING);
+	os_unfair_lock_lock(&sourcesLock);
+	[sources addObject:source];
+	os_unfair_lock_unlock(&sourcesLock);
+	return !held;
 }
 
-// Takes the inputs out of a session when blocking starts and puts them back when it ends
-static void updateSession(id session) {
-	os_unfair_lock_lock(&sessionsLock);
-	NSArray *wanted = [[(NSArray *)objc_getAssociatedObject(session, &inputsKey) copy] autorelease];
-	os_unfair_lock_unlock(&sessionsLock);
-	SEL canAdd = sel_registerName("canAddInput:");
-	for (id input in wanted) {
-		BOOL present = [sessionInputs(session) containsObject:input];
-		if (blocking) {
-			if (present) origSessionRemoveInput(session, sel_registerName("removeInput:"), input);
-		} else if (!present && ((BOOL (*)(id, SEL, id))objc_msgSend)(session, canAdd, input)) {
-			origSessionAddInput(session, sel_registerName("addInput:"), input);
-		}
+// Also called from -dealloc, so it must not make new references to the source
+static void sourceStops(id source) {
+	if (objc_getAssociatedObject(source, &sourceKey)) setSourceState(source, 0);
+}
+
+#define START_HOOK(name) \
+	static void (*orig##name)(id, SEL); \
+	static void hook##name(id self, SEL _cmd) { if (sourceStarts(self)) orig##name(self, _cmd); }
+#define STOP_HOOK(name) \
+	static void (*orig##name)(id, SEL); \
+	static void hook##name(id self, SEL _cmd) { sourceStops(self); orig##name(self, _cmd); }
+
+START_HOOK(SessionStart)
+START_HOOK(MultiCamStart)
+STOP_HOOK(SessionStop)
+START_HOOK(ManagerStart)
+START_HOOK(ManagerStartWithPrompt)
+STOP_HOOK(ManagerStop)
+// What CLLocationUpdate and its live updates run on (iOS 17 and later)
+START_HOOK(UpdaterResume)
+STOP_HOOK(UpdaterPause)
+STOP_HOOK(UpdaterInvalidate)
+
+static void sendVoid(id target, const char *name) {
+	((void (*)(id, SEL))objc_msgSend)(target, sel_registerName(name));
+}
+
+// Goes through the hooks above, which keep the state up to date
+static void updateSource(id source, const char *start, const char *stop) {
+	int state = sourceState(source);
+	if (blocking && state == SOURCE_RUNNING) {
+		sendVoid(source, stop);
+		setSourceState(source, SOURCE_HELD);
+	} else if (!blocking && state == SOURCE_HELD) {
+		sendVoid(source, start);
 	}
 }
 
@@ -208,11 +220,20 @@ static void applyToObjects(void) {
 			for (id manager in allManagers)
 				origManagerSetDelegate(manager, sel_registerName("setDelegate:"), blocking ? nil : rememberedDelegate(manager));
 		}
-		os_unfair_lock_lock(&sessionsLock);
-		NSArray *allSessions = [sessions allObjects];
-		os_unfair_lock_unlock(&sessionsLock);
-		if (origSessionAddInput && origSessionRemoveInput) {
-			for (id session in allSessions) updateSession(session);
+		os_unfair_lock_lock(&sourcesLock);
+		NSArray *allSources = [sources allObjects];
+		os_unfair_lock_unlock(&sourcesLock);
+		Class session = objc_getClass("AVCaptureSession"), updater = objc_getClass("CLLocationUpdater");
+		static dispatch_queue_t sessionQueue;
+		if (!sessionQueue) sessionQueue = dispatch_queue_create(BC_DOMAIN ".sessions", DISPATCH_QUEUE_SERIAL);
+		for (id source in allSources) {
+			if (session && [source isKindOfClass:session]) {
+				// Starting and stopping a session blocks for a while; the block retains it
+				dispatch_async(sessionQueue, ^{
+					@autoreleasepool { updateSource(source, "startRunning", "stopRunning"); }
+				});
+			} else if (updater && [source isKindOfClass:updater]) updateSource(source, "resume", "pause");
+			else updateSource(source, "startUpdatingLocation", "stopUpdatingLocation");
 		}
 	}
 }
@@ -557,8 +578,20 @@ static void installHooks(void) {
 	hookIfPresent(manager, "requestLocation", (IMP)hookManagerRequestLocation, (IMP *)&origManagerRequestLocation);
 
 	Class session = objc_getClass("AVCaptureSession");
-	hookIfPresent(session, "addInput:", (IMP)hookSessionAddInput, (IMP *)&origSessionAddInput);
-	hookIfPresent(session, "removeInput:", (IMP)hookSessionRemoveInput, (IMP *)&origSessionRemoveInput);
+	hookIfPresent(session, "startRunning", (IMP)hookSessionStart, (IMP *)&origSessionStart);
+	hookIfPresent(session, "stopRunning", (IMP)hookSessionStop, (IMP *)&origSessionStop);
+	// Has its own -startRunning; without one, the hook above already covers it
+	Class multiCam = objc_getClass("AVCaptureMultiCamSession");
+	if (multiCam && session && class_getMethodImplementation(multiCam, sel_registerName("startRunning")) != (IMP)hookSessionStart)
+		hookIfPresent(multiCam, "startRunning", (IMP)hookMultiCamStart, (IMP *)&origMultiCamStart);
+
+	hookIfPresent(manager, "startUpdatingLocation", (IMP)hookManagerStart, (IMP *)&origManagerStart);
+	hookIfPresent(manager, "startUpdatingLocationWithPrompt", (IMP)hookManagerStartWithPrompt, (IMP *)&origManagerStartWithPrompt);
+	hookIfPresent(manager, "stopUpdatingLocation", (IMP)hookManagerStop, (IMP *)&origManagerStop);
+	Class updater = objc_getClass("CLLocationUpdater");
+	hookIfPresent(updater, "resume", (IMP)hookUpdaterResume, (IMP *)&origUpdaterResume);
+	hookIfPresent(updater, "pause", (IMP)hookUpdaterPause, (IMP *)&origUpdaterPause);
+	hookIfPresent(updater, "invalidate", (IMP)hookUpdaterInvalidate, (IMP *)&origUpdaterInvalidate);
 
 	hookFunction((void *)AudioUnitProcess, (void *)hookUnitProcess, (void **)&origUnitProcess);
 	hookFunction((void *)AudioUnitRender, (void *)hookUnitRender, (void **)&origUnitRender);
@@ -580,7 +613,7 @@ __attribute__((constructor)) static void setup(void) {
 		}
 
 		managers = [[NSHashTable weakObjectsHashTable] retain];
-		sessions = [[NSHashTable weakObjectsHashTable] retain];
+		sources = [[NSHashTable weakObjectsHashTable] retain];
 		stateToken = checkToken(BC_STATE);
 		liveToken = checkToken(BC_LIVE);
 		bypassToken = checkToken(BC_BYPASS);
