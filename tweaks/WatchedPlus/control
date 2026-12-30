@@ -1,0 +1,11 @@
+Package: com.alonsowave.watchedplus
+Name: WatchedPlus
+Version: @VERSION@
+Architecture: iphoneos-arm64
+Description: Empareja un Apple Watch con un watchOS más nuevo de lo que admite tu versión de iOS. Tras instalarlo, reinicia el iPhone y el reloj antes de emparejar.
+Depends: ellekit, firmware (>= 15.0)
+Conflicts: com.34306.watched
+Replaces: com.34306.watched
+Maintainer: alonsowave
+Author: alonsowave
+Section: Tweaks

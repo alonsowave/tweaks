@@ -1,0 +1,4 @@
+#!/bin/sh
+# Al desinstalar (no al actualizar) se quitan los ajustes de emparejamiento del sistema
+[ "$1" = remove ] && /var/jb/usr/local/bin/watchedplus reset
+exit 0
