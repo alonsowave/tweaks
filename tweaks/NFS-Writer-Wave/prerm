@@ -1,0 +1,4 @@
+#!/bin/sh
+# Al actualizar, postinst vuelve a registrar la app
+[ "$1" = upgrade ] || /var/jb/usr/bin/uicache -u /var/jb/Applications/WriterWave.app || true
+exit 0
