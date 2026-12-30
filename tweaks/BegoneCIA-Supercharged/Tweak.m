@@ -79,6 +79,7 @@ static id (*origManagerInit)(id, SEL, id, id, id, id, id);
 static id (*origManagerDelegate)(id, SEL);
 static void (*origManagerSetDelegate)(id, SEL, id);
 static id (*origManagerLocation)(id, SEL);
+static void (*origManagerRequestLocation)(id, SEL);
 
 // Held weakly, like CLLocationManager's own delegate
 static void rememberDelegate(id manager, id delegate) {
@@ -117,6 +118,27 @@ static void hookManagerSetDelegate(id self, SEL _cmd, id delegate) {
 
 static id hookManagerLocation(id self, SEL _cmd) {
 	return blocking ? nil : origManagerLocation(self, _cmd);
+}
+
+// -requestLocation throws when the manager has no delegate, and we have taken it away. The app
+// is told that there is no location instead, as if the device couldn't get a fix.
+static void hookManagerRequestLocation(id self, SEL _cmd) {
+	id delegate = rememberedDelegate(self);
+	// The delegate is put back on the main queue, a moment after blocking has ended
+	BOOL detached = delegate && origManagerDelegate && !origManagerDelegate(self, sel_registerName("delegate"));
+	if (!blocking && !detached) {
+		origManagerRequestLocation(self, _cmd);
+		return;
+	}
+	if (!delegate) return;
+	// The block retains both until it has run
+	dispatch_async(dispatch_get_main_queue(), ^{
+		SEL failed = sel_registerName("locationManager:didFailWithError:");
+		if (![delegate respondsToSelector:failed]) return;
+		// kCLErrorLocationUnknown
+		NSError *error = [NSError errorWithDomain:STR("kCLErrorDomain") code:0 userInfo:nil];
+		((void (*)(id, SEL, id, id))objc_msgSend)(delegate, failed, self, error);
+	});
 }
 
 #pragma mark - Camera
@@ -532,6 +554,7 @@ static void installHooks(void) {
 	hookIfPresent(manager, "delegate", (IMP)hookManagerDelegate, (IMP *)&origManagerDelegate);
 	hookIfPresent(manager, "setDelegate:", (IMP)hookManagerSetDelegate, (IMP *)&origManagerSetDelegate);
 	hookIfPresent(manager, "location", (IMP)hookManagerLocation, (IMP *)&origManagerLocation);
+	hookIfPresent(manager, "requestLocation", (IMP)hookManagerRequestLocation, (IMP *)&origManagerRequestLocation);
 
 	Class session = objc_getClass("AVCaptureSession");
 	hookIfPresent(session, "addInput:", (IMP)hookSessionAddInput, (IMP *)&origSessionAddInput);

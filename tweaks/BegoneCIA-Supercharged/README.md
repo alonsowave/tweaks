@@ -23,7 +23,12 @@ Sustituye a `com.supremeinspirit.begonecia`, `com.johndie.begonecia` y `me.nepet
 
 El paquete rootless está pensado para iOS 15 hasta 27 y posteriores: no tiene límite superior y comprueba que las clases y los métodos privados existan antes de usarlos. Si una versión no tiene alguno, esa parte se omite (su bloqueo, un botón o la pausa en llamadas) en vez de cerrar el proceso.
 
-Esto no garantiza que todo funcione. BegoneCIA Supercharged se ha compilado en un iPhone 11 con iOS 18.5, pero su funcionamiento todavía no se ha probado, y necesita un jailbreak con ElleKit, CCSupport, PreferenceLoader y AltList para esa versión de iOS. Al instalarlo en una versión nueva, comprueba micrófono, cámara y ubicación uno por uno antes de confiar en él.
+Esto no garantiza que todo funcione. BegoneCIA Supercharged se ha probado en un iPhone 11 con iOS 18.5 y Dopamine; en otras versiones no, y necesita un jailbreak con ElleKit, CCSupport, PreferenceLoader y AltList para esa versión de iOS. Al instalarlo en una versión nueva, comprueba micrófono, cámara y ubicación uno por uno antes de confiar en él.
+
+## Cambios
+
+- **1.0.1**: las apps y los widgets que piden la ubicación una sola vez ya no se cierran con el bloqueo activado; reciben un aviso de que no está disponible. El interruptor de Ajustes pasa a llamarse «Activar BegoneCIA Supercharged».
+- **1.0.0**: primera versión.
 
 ## Límites
 
