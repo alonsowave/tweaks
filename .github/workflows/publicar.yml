@@ -1,0 +1,60 @@
+name: Compilar y publicar
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+
+jobs:
+  compilar:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Herramientas
+        run: |
+          brew install ldid-procursus dpkg gnu-sed
+          echo "$(brew --prefix gnu-sed)/libexec/gnubin" >> "$GITHUB_PATH"
+      - name: SDK de Theos
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks "$RUNNER_TEMP/sdks"
+          git -C "$RUNNER_TEMP/sdks" sparse-checkout set iPhoneOS16.5.sdk
+      - name: Compilar todos los tweaks
+        run: |
+          export SDK="$RUNNER_TEMP/sdks/iPhoneOS16.5.sdk" OUT="$RUNNER_TEMP/debs"
+          mkdir -p "$OUT"
+          for t in tweaks/*/; do echo "== $t"; (cd "$t" && bash ci.sh); done
+          for d in "$OUT"/*.deb; do dpkg-deb -I "$d"; dpkg-deb -c "$d"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debs
+          path: ${{ runner.temp }}/debs/*.deb
+          if-no-files-found: error
+
+  publicar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: debs
+          path: site/debs
+      - run: python3 scripts/index.py site && cat site/Packages site/Release
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: pages
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+	<key>entry</key><dict>
+		<key>cell</key><string>PSLinkCell</string>
+		<key>label</key><string>BegoneCIA Supercharged</string>
+		<key>icon</key><string>BegoneCIASupercharged.png</string>
+	</dict>
+	<key>title</key><string>BegoneCIA Supercharged</string>
+	<key>items</key><array>
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>footerText</key><string>Bloquea el micrófono, la cámara y la ubicación en todo el sistema. Hace lo mismo que el botón del Centro de Control.</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>Activar BegoneCIA</string>
+			<key>defaults</key><string>com.begonecia.supercharged</string>
+			<key>key</key><string>Enabled</string>
+			<key>default</key><false/>
+			<key>PostNotification</key><string>com.begonecia.supercharged/ReloadPrefs</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>Llamadas</string>
+			<key>footerText</key><string>Activado: BegoneCIA se pausa mientras suena o dura una llamada y vuelve a bloquear al terminar. Desactivado: BegoneCIA sigue activo durante las llamadas. «Llamadas» incluye Teléfono y apps como WhatsApp; «FaceTime» incluye audio y vídeo de FaceTime.</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>Pausar en llamadas</string>
+			<key>defaults</key><string>com.begonecia.supercharged</string>
+			<key>key</key><string>PauseOnCalls</string>
+			<key>default</key><false/>
+			<key>PostNotification</key><string>com.begonecia.supercharged/ReloadPrefs</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>Pausar en FaceTime</string>
+			<key>defaults</key><string>com.begonecia.supercharged</string>
+			<key>key</key><string>PauseOnFaceTime</string>
+			<key>default</key><false/>
+			<key>PostNotification</key><string>com.begonecia.supercharged/ReloadPrefs</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>Excepciones</string>
+			<key>footerText</key><string>Las apps excluidas pueden usar siempre la cámara y la ubicación, salvo con Forzar activado. El micrófono se desbloquea mientras una app excluida está en primer plano.</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSLinkListCell</string>
+			<key>bundle</key><string>AltList</string>
+			<key>isController</key><true/>
+			<key>overridePrincipalClass</key><true/>
+			<key>detail</key><string>ATLApplicationListMultiSelectionController</string>
+			<key>label</key><string>Apps excluidas</string>
+			<key>defaults</key><string>com.begonecia.supercharged</string>
+			<key>key</key><string>ExcludedApps</string>
+			<key>defaultApplicationSwitchValue</key><false/>
+			<key>PostNotification</key><string>com.begonecia.supercharged/ReloadPrefs</string>
+			<key>sections</key><array>
+				<dict><key>sectionType</key><string>Visible</string></dict>
+			</array>
+			<key>useSearchBar</key><true/>
+			<key>alphabeticIndexingEnabled</key><true/>
+		</dict>
+	</array>
+</dict></plist>
