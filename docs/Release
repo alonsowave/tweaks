@@ -3,15 +3,15 @@ Label: Tweaks de alonsowave
 Suite: stable
 Version: 1.0
 Codename: ios
-Architectures: iphoneos-arm iphoneos-arm64
+Architectures: iphoneos-arm iphoneos-arm64 iphoneos-arm64e
 Components: main
 Description: Tweaks para iOS con jailbreak
-Date: Thu, 31 Dec 2026 00:17:50 GMT
+Date: Thu, 31 Dec 2026 00:23:37 GMT
 MD5Sum:
- 7da2af21af2d15e64a79d6df86121fa0 1415 Packages
- 3984c38ff68b546bf49bd12ecac946e6 775 Packages.gz
- 2ed7b147046988c3b726d41b21342282 888 Packages.bz2
+ 6e3a82d1b451c76e8e07ab5fe0d9f499 2019 Packages
+ 3646ce0f415e255d3ce7a6bccf05aab3 995 Packages.gz
+ b1409c67ff899edc8b17e03f1793fe67 1118 Packages.bz2
 SHA256:
- 747f916c2f82e190526a3806057d1731be82a346b8be2581e3bb5574ae3ea9e6 1415 Packages
- b91860e30ceeb42bfa3dbebb689e161d0f284dc1cc0d600f13af21e12d34857a 775 Packages.gz
- 4b89c10ddfc24d66c62fd8fa6a76c2fa0fb2feb4aa442d20eaff67c628db02fa 888 Packages.bz2
+ b93bc13ccc2e30b80cdfe33e79a9613bb92daac6efc6b690b0e9141a77df53e1 2019 Packages
+ 8df0337a8071d52deccbd3a8a668adfc35681f5f77aa743a435e7dfb4a75d7ea 995 Packages.gz
+ 1ee52c9bc8b4ea70327d694c692b5f83b1b81458eb66abab2b2cc2e34a4a8d95 1118 Packages.bz2

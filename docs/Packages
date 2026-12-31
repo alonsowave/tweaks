@@ -27,3 +27,19 @@ Filename: debs/NFCWriterWave_1.0.1_rootless_iphoneos-arm64.deb
 Size: 72536
 MD5sum: d8aed53effa328120b40f628631da501
 SHA256: e4df51f005d25aa9578047ec6f9ac75e0d9ac34069245a13080ad9cbdde1728f
+
+Package: com.alonsowave.watchedplus
+Name: WatchedPlus
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: Empareja un Apple Watch con un watchOS más nuevo de lo que admite tu versión de iOS. Tras instalarlo, reinicia el iPhone y el reloj antes de emparejar.
+Depends: ellekit, firmware (>= 15.0)
+Conflicts: com.34306.watched
+Replaces: com.34306.watched
+Maintainer: alonsowave
+Author: alonsowave
+Section: Tweaks
+Filename: debs/WatchedPlus_1.0.0_rootless_iphoneos-arm64.deb
+Size: 8084
+MD5sum: 008c2202f9510d5a1502679f43b6a601
+SHA256: 0cc3a7913ecc97caca813e8dedeb074455956aa49e4cb32aae97a1bb6b7e97d6

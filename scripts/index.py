@@ -32,7 +32,7 @@ for deb in sorted((site / 'debs').glob('*.deb')):
     seen.add(key)
     stanzas.append(f'{control}\nFilename: debs/{deb.name}\nSize: {len(data)}\n'
                    f'MD5sum: {hashlib.md5(data).hexdigest()}\nSHA256: {hashlib.sha256(data).hexdigest()}\n')
-    kind = 'rootless' if key[2] == 'iphoneos-arm64' else 'rootful'
+    kind = {'iphoneos-arm64': 'rootless', 'iphoneos-arm64e': 'roothide'}.get(key[2], 'rootful')
     items.append(f'<li><a href="debs/{html.escape(deb.name)}">{html.escape(get("Name"))} {html.escape(key[1])} ({kind})</a>'
                  f'<br>{html.escape(get("Description"))}</li>')
 
@@ -43,7 +43,7 @@ files = {'Packages': packages, 'Packages.gz': gzip.compress(packages, mtime=0), 
 for name, data in files.items():
     (site / name).write_bytes(data)
 release = ('Origin: Tweaks de alonsowave\nLabel: Tweaks de alonsowave\nSuite: stable\nVersion: 1.0\nCodename: ios\n'
-           'Architectures: iphoneos-arm iphoneos-arm64\nComponents: main\nDescription: Tweaks para iOS con jailbreak\n'
+           'Architectures: iphoneos-arm iphoneos-arm64 iphoneos-arm64e\nComponents: main\nDescription: Tweaks para iOS con jailbreak\n'
            f'Date: {email.utils.formatdate(usegmt=True)}\n')
 for title, algorithm in (('MD5Sum', 'md5'), ('SHA256', 'sha256')):
     release += title + ':\n' + ''.join(f' {hashlib.new(algorithm, d).hexdigest()} {len(d)} {n}\n' for n, d in files.items())
