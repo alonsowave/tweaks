@@ -61,7 +61,7 @@ Solo se carga en SpringBoard. `Hooks.m` cambia las respuestas de NanoRegistry y 
 
 ## Cambios
 
-- **1.1.0**: paquetes para jailbreaks rootful (iOS 12 o posterior) y RootHide.
+- **1.1.0** (pendiente de publicar; en la fuente está la 1.0.0 rootless): paquetes para jailbreaks rootful (iOS 12 o posterior) y RootHide.
 - **1.0.0**: primera versión.
 
 ## Licencia
