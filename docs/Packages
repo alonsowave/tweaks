@@ -30,16 +30,48 @@ SHA256: e4df51f005d25aa9578047ec6f9ac75e0d9ac34069245a13080ad9cbdde1728f
 
 Package: com.alonsowave.watchedplus
 Name: WatchedPlus
-Version: 1.0.0
+Version: 1.1.0
+Architecture: iphoneos-arm
+Description: Quita los límites de versión para emparejar un Apple Watch con un watchOS más nuevo de lo que admite tu iOS. Con watchOS 26 o posterior en iOS 18 o anterior lo más probable es que no baste. No borres un reloj que funciona para probarlo.
+Depends: mobilesubstrate, firmware (>= 12.0)
+Conflicts: com.34306.watched
+Replaces: com.34306.watched
+Maintainer: alonsowave
+Author: alonsowave
+Section: Tweaks
+Filename: debs/WatchedPlus_1.1.0_rootful_iphoneos-arm.deb
+Size: 9720
+MD5sum: dcb4bbd02e0bc12b3c33e19dbb528b76
+SHA256: 90fbace4f6538c92e69b663a7159bab932c97223912e83ca81665bd318551ef8
+
+Package: com.alonsowave.watchedplus
+Name: WatchedPlus
+Version: 1.1.0
+Architecture: iphoneos-arm64e
+Description: Quita los límites de versión para emparejar un Apple Watch con un watchOS más nuevo de lo que admite tu iOS. Con watchOS 26 o posterior en iOS 18 o anterior lo más probable es que no baste. No borres un reloj que funciona para probarlo.
+Depends: mobilesubstrate, firmware (>= 15.0)
+Conflicts: com.34306.watched
+Replaces: com.34306.watched
+Maintainer: alonsowave
+Author: alonsowave
+Section: Tweaks
+Filename: debs/WatchedPlus_1.1.0_roothide_iphoneos-arm64e.deb
+Size: 8344
+MD5sum: efcd9f124b690173074ccaddde62d7da
+SHA256: b0de068e4466164218e18c1c8daf537be611d6af7056451a4cf0d1aaaddbd8dc
+
+Package: com.alonsowave.watchedplus
+Name: WatchedPlus
+Version: 1.1.0
 Architecture: iphoneos-arm64
-Description: Empareja un Apple Watch con un watchOS más nuevo de lo que admite tu versión de iOS. Tras instalarlo, reinicia el iPhone y el reloj antes de emparejar.
+Description: Quita los límites de versión para emparejar un Apple Watch con un watchOS más nuevo de lo que admite tu iOS. Con watchOS 26 o posterior en iOS 18 o anterior lo más probable es que no baste. No borres un reloj que funciona para probarlo.
 Depends: ellekit, firmware (>= 15.0)
 Conflicts: com.34306.watched
 Replaces: com.34306.watched
 Maintainer: alonsowave
 Author: alonsowave
 Section: Tweaks
-Filename: debs/WatchedPlus_1.0.0_rootless_iphoneos-arm64.deb
-Size: 8084
-MD5sum: 008c2202f9510d5a1502679f43b6a601
-SHA256: 0cc3a7913ecc97caca813e8dedeb074455956aa49e4cb32aae97a1bb6b7e97d6
+Filename: debs/WatchedPlus_1.1.0_rootless_iphoneos-arm64.deb
+Size: 8372
+MD5sum: 4c6a2d1b14ed922ccd4ab4b286330e0c
+SHA256: c6c8cc106c1e9a42bb64d238a61eff81d732026cf513b985ed2eaa50c46d2eee
