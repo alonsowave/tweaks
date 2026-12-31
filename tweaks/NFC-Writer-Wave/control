@@ -1,0 +1,9 @@
+Package: com.alonsowave.writerwave
+Name: @NAME@
+Version: @VERSION@
+Architecture: iphoneos-arm64
+Description: Lee y escribe etiquetas NFC: enlaces, texto, Wi-Fi, contactos, teléfonos, SMS, correos y ubicaciones. También borra, da formato, bloquea y muestra la memoria de las etiquetas.
+Depends: firmware (>= 15.0), uikittools
+Maintainer: alonsowave
+Author: alonsowave
+Section: Utilities

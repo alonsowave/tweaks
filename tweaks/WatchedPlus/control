@@ -2,7 +2,7 @@ Package: com.alonsowave.watchedplus
 Name: WatchedPlus
 Version: @VERSION@
 Architecture: @ARCH@
-Description: Empareja un Apple Watch con un watchOS más nuevo de lo que admite tu versión de iOS. Tras instalarlo, reinicia el iPhone y el reloj antes de emparejar.
+Description: Quita los límites de versión para emparejar un Apple Watch con un watchOS más nuevo de lo que admite tu iOS. Con watchOS 26 o posterior en iOS 18 o anterior lo más probable es que no baste. No borres un reloj que funciona para probarlo.
 Depends: @DEPENDS@
 Conflicts: com.34306.watched
 Replaces: com.34306.watched

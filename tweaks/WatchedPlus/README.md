@@ -9,21 +9,45 @@ Empareja un Apple Watch con un watchOS más nuevo de lo que admite tu versión d
 
 Además, al desinstalarlo se quitan los ajustes de emparejamiento que añade al sistema.
 
+## Antes de usarlo
+
+**No borres ni desvincules un reloj que funciona solo para probarlo.** Si el emparejamiento falla, te quedas sin reloj hasta que lo emparejes con otro iPhone compatible.
+
+WatchedPlus quita los límites de versión, pero no cambia la forma en que se comunican los dos dispositivos. Con watchOS 26 o posterior en iOS 18 o anterior **lo más probable es que no baste**:
+
+- [PairBack](https://github.com/marthabo/apple-pairback) explica que esos relojes usan un emparejamiento nuevo que iOS 18 trae desactivado.
+- [RePair](https://github.com/Helveticon/rePair) tuvo que adaptar además el intercambio de emparejamiento, y solo lo ha probado con un iPhone 11 con iOS 18.1.1 y un Series 8.
+
+El **Apple Watch Ultra 3** sale de fábrica con watchOS 26, y Apple pide un iPhone 11 o posterior con iOS 26 ([compatibilidad](https://support.apple.com/118490)). No consta que nadie lo haya emparejado con iOS 18. La vía segura es actualizar el iPhone a iOS 26 o posterior, a costa del jailbreak actual.
+
+## Versiones de iOS
+
+| Paquete | Jailbreak | iOS |
+| --- | --- | --- |
+| `…_rootless_iphoneos-arm64.deb` | rootless (Dopamine, palera1n rootless) | 15 o posterior |
+| `…_roothide_iphoneos-arm64e.deb` | RootHide | 15 o posterior |
+| `…_rootful_iphoneos-arm.deb` | rootful (checkra1n, unc0ver, Taurine, palera1n rootful) | 12 o posterior |
+
+Sileo elige el que corresponde. No hay límite superior, pero hace falta un jailbreak para esa versión de iOS.
+
+No funciona en:
+
+- iOS 11 o anterior.
+- iOS 12 y 13 en iPhone XS, XR, 11 y posteriores (chips A12 y A13): se instala, pero no se carga, porque Xcode ya no genera código para esa combinación.
+
 ## Instalación
 
-Para jailbreak **rootless** (como Dopamine), iOS 15 o posterior, con ElleKit. Sustituye a Watched (`com.34306.watched`).
-
-1. Haz una copia de seguridad de los datos del reloj. No se sabe si se puede restaurar una copia hecha con un watchOS más nuevo.
-2. Instala WatchedPlus desde la fuente y haz un respring.
-3. Reinicia el iPhone y el reloj, y vuelve a activar el jailbreak si hace falta.
-4. Empareja el reloj desde la app Watch.
+1. Instala WatchedPlus desde la fuente y haz un respring. Sustituye a Watched (`com.34306.watched`).
+2. Reinicia el iPhone y el reloj, y vuelve a activar el jailbreak si hace falta.
+3. Empareja el reloj desde la app Watch.
 
 `watchedplus status`, en una terminal, muestra si los ajustes están aplicados.
 
 ## Límites
 
 - No se ha probado en un iPhone ni con un Apple Watch reales.
-- Quita los límites de versión, pero no añade a iOS lo que le falte: algunas funciones nuevas del reloj pueden no ir bien.
+- Algunas funciones nuevas del reloj pueden no ir bien con un iOS anterior.
+- No se sabe si se puede restaurar una copia de seguridad hecha con un watchOS más nuevo.
 - Al desinstalarlo, un reloj emparejado gracias a él puede dejar de ser compatible con el iPhone.
 - Los métodos que una versión de iOS no tenga se omiten en vez de cerrar SpringBoard.
 
@@ -33,7 +57,12 @@ Solo se carga en SpringBoard. `Hooks.m` cambia las respuestas de NanoRegistry y 
 
 ## Compilar
 
-`make deb` en un Mac o en un iPhone con `theos-dependencies`, o con la acción «Compilar» de GitHub (`ci.sh`). `make test` prueba los cambios con clases falsas en un Mac.
+`make all` en un Mac (`make rootless`, `make roothide` o `make rootful` para uno solo) o en un iPhone con `theos-dependencies`, o con la acción «Compilar» de GitHub (`ci.sh`). `make test` prueba los cambios con clases falsas en un Mac.
+
+## Cambios
+
+- **1.1.0**: paquetes para jailbreaks rootful (iOS 12 o posterior) y RootHide.
+- **1.0.0**: primera versión.
 
 ## Licencia
 
