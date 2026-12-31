@@ -42,6 +42,11 @@ Necesita clang, ldid, dpkg y el SDK de iOS 16.5 de Theos:
 - En macOS o en el iPhone: `make deb SDK=…/iPhoneOS16.5.sdk`
 - En Linux, además con lld: `make deb SDK=…/iPhoneOS16.5.sdk LDFLAGS=-fuse-ld=lld`
 
+## Cambios
+
+- **1.0.1**: la lectura ya no falla con «se perdió la etiqueta». Ahora reintenta la conexión varias veces y lee el NDEF directamente, sin depender de una consulta previa que fallaba en iOS 17 y 18. Si acercas una **MIFARE Classic**, lo dice con claridad en vez de dar un error genérico (el iPhone no puede leerla).
+- **1.0.0**: primera versión.
+
 ## Licencia
 
 MIT, ver `LICENSE`.

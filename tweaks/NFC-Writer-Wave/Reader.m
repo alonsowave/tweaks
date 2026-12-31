@@ -80,20 +80,50 @@ typedef id<NFCTag, NFCNDEFTag> AnyTag;
 	}
 	AnyTag tag = tags.firstObject;
 	NSMutableDictionary *info = [self describe:tag];
+	[self connect:tag info:info tries:4];
+}
+
+// iOS a veces pierde la conexión en el primer intento aunque la etiqueta esté bien puesta: reintenta.
+static BOOL Retryable(NSError *error) {
+	return [error.domain isEqual:NFCErrorDomain] &&
+		(error.code == NFCReaderTransceiveErrorTagConnectionLost || error.code == NFCReaderTransceiveErrorRetryExceeded || error.code == NFCReaderTransceiveErrorTagNotConnected);
+}
+
+- (void)connect:(AnyTag)tag info:(NSMutableDictionary *)info tries:(int)tries {
+	NFCTagReaderSession *session = _session;
 	[session connectToTag:tag completionHandler:^(NSError *error) {
 		if (session != self->_session) return;
-		if (error) return [self fail:@"No se pudo conectar con la etiqueta. No la muevas y prueba otra vez."];
-		if (self->_mode == WaveModeFormat) return [self format:tag info:info];
-		if (self->_mode >= WaveModeReadRaw) return [self advanced:tag info:info];
-		[tag queryNDEFStatusWithCompletionHandler:^(NFCNDEFStatus status, NSUInteger capacity, NSError *e) {
-			if (session != self->_session) return;
-			if (e && self->_mode != WaveModeDump) return [self fail:@"Se perdió la etiqueta antes de leerla. Prueba otra vez."];
-			info[@"capacity"] = @(capacity);
-			info[@"writable"] = @(status == NFCNDEFStatusReadWrite);
-			info[@"state"] = status == NFCNDEFStatusReadWrite ? @"Se puede escribir" : status == NFCNDEFStatusReadOnly ? @"Solo lectura" : @"Sin formato NDEF";
-			[self run:tag status:status capacity:capacity info:info];
-		}];
+		if (error) {
+			if (tries > 0) {
+				dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.15 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+					if (session == self->_session) [self connect:tag info:info tries:tries - 1];
+				});
+				return;
+			}
+			return [self fail:@"No se pudo conectar con la etiqueta. Mantenla pegada a la parte de arriba del iPhone, sin moverla."];
+		}
+		[self afterConnect:tag info:info];
 	}];
+}
+
+// Vuelve a conectar con la misma etiqueta (tras una operación o una pérdida de conexión)
+- (void)reconnect:(AnyTag)tag then:(void (^)(BOOL ok))then {
+	NFCTagReaderSession *session = _session;
+	[session connectToTag:tag completionHandler:^(NSError *error) {
+		if (session == self->_session) then(error == nil);
+	}];
+}
+
+- (void)afterConnect:(AnyTag)tag info:(NSMutableDictionary *)info {
+	switch (_mode) {
+		case WaveModeFormat: return [self format:tag info:info];
+		case WaveModeReadRaw:
+		case WaveModeWriteRaw:
+		case WaveModeCommand: return [self advanced:tag info:info];
+		case WaveModeRead:
+		case WaveModeDump: return [self readNDEF:tag tries:4 info:info];
+		default: return [self writeFlow:tag info:info tries:4];
+	}
 }
 
 - (NSMutableDictionary *)describe:(AnyTag)tag {
@@ -117,26 +147,87 @@ typedef id<NFCTag, NFCNDEFTag> AnyTag;
 	return [@{@"kind": kind, @"uid": WaveHex(uid ?: NSData.data, @":"), @"date": NSDate.date, @"records": @[]} mutableCopy];
 }
 
-- (void)run:(AnyTag)tag status:(NFCNDEFStatus)status capacity:(NSUInteger)capacity info:(NSMutableDictionary *)info {
-	switch (_mode) {
-		case WaveModeRead:
-		case WaveModeDump: {
-			void (^next)(void) = ^{
-				if (self->_mode == WaveModeDump) [self dump:tag info:info];
-				else [self finish:info message:[info[@"records"] count] ? @"Etiqueta leída" : @"Etiqueta leída, sin registros"];
-			};
-			if (status == NFCNDEFStatusNotSupported) return next();
-			NFCTagReaderSession *session = _session;
-			[tag readNDEFWithCompletionHandler:^(NFCNDEFMessage *message, NSError *error) {
-				if (session != self->_session) return;
-				// Una etiqueta con formato pero sin mensaje no es un fallo
-				BOOL empty = [error.domain isEqual:NFCErrorDomain] && error.code == NFCNdefReaderSessionErrorZeroLengthMessage;
-				if (error && !empty && self->_mode == WaveModeRead) return [self fail:@"No se pudo leer entera. No muevas la etiqueta y prueba otra vez."];
-				info[@"records"] = WaveRecordsFromMessage(message);
-				next();
+// Lee el mensaje NDEF, reconectando si se pierde la conexión. Para «ver memoria» sigue adelante aunque no haya NDEF.
+- (void)readNDEF:(AnyTag)tag tries:(int)tries info:(NSMutableDictionary *)info {
+	NFCTagReaderSession *session = _session;
+	[tag readNDEFWithCompletionHandler:^(NFCNDEFMessage *message, NSError *error) {
+		if (session != self->_session) return;
+		BOOL empty = [error.domain isEqual:NFCErrorDomain] && error.code == NFCNdefReaderSessionErrorZeroLengthMessage;
+		if (!error || empty) {
+			info[@"records"] = message ? WaveRecordsFromMessage(message) : @[];
+			return [self afterRead:tag info:info];
+		}
+		if (Retryable(error) && tries > 0)
+			return [self reconnect:tag then:^(BOOL ok) {
+				if (ok) [self readNDEF:tag tries:tries - 1 info:info];
+				else [self readFailed:tag];
 			}];
+		if (self->_mode == WaveModeDump) {  // sin NDEF legible, se intenta volcar la memoria igualmente
+			info[@"records"] = @[];
+			return [self afterRead:tag info:info];
+		}
+		[self readFailed:tag];
+	}];
+}
+
+- (void)readFailed:(AnyTag)tag {
+	if (tag.type == NFCTagTypeMiFare && [tag asNFCMiFareTag].mifareFamily == NFCMiFareUnknown)
+		return [self fail:@"Parece una tarjeta MIFARE Classic. El iPhone no puede leerla: iOS no da acceso a su cifrado. Para estas necesitas un lector aparte."];
+	[self fail:@"No se pudo leer. Mantén la etiqueta pegada a la parte de arriba del iPhone, sin moverla, hasta que termine."];
+}
+
+// Tras leer: reconecta y, solo para enriquecer, pregunta el estado NDEF (sin que un fallo aquí estropee la lectura)
+- (void)afterRead:(AnyTag)tag info:(NSMutableDictionary *)info {
+	NFCTagReaderSession *session = _session;
+	NSString *message = [info[@"records"] count] ? @"Etiqueta leída" : @"Etiqueta leída, sin registros";
+	[self reconnect:tag then:^(BOOL ok) {
+		if (session != self->_session) return;
+		if (self->_mode == WaveModeDump) {
+			if (ok) [self dump:tag info:info];
+			else [self fail:@"No se pudo leer la memoria. No muevas la etiqueta y prueba otra vez."];
 			return;
 		}
+		if (!ok) return [self finish:info message:message];
+		[tag queryNDEFStatusWithCompletionHandler:^(NFCNDEFStatus status, NSUInteger capacity, NSError *e) {
+			if (session != self->_session) return;
+			if (!e) {
+				info[@"capacity"] = @(capacity);
+				info[@"writable"] = @(status == NFCNDEFStatusReadWrite);
+				info[@"state"] = status == NFCNDEFStatusReadWrite ? @"Se puede escribir" : status == NFCNDEFStatusReadOnly ? @"Solo lectura" : @"Sin formato NDEF";
+			}
+			[self finish:info message:message];
+		}];
+	}];
+}
+
+// Escribir, borrar y bloquear necesitan saber si la etiqueta admite NDEF; esa consulta también se reintenta
+- (void)writeFlow:(AnyTag)tag info:(NSMutableDictionary *)info tries:(int)tries {
+	NFCTagReaderSession *session = _session;
+	[tag queryNDEFStatusWithCompletionHandler:^(NFCNDEFStatus status, NSUInteger capacity, NSError *e) {
+		if (session != self->_session) return;
+		if (e) {
+			if (Retryable(e) && tries > 0)
+				return [self reconnect:tag then:^(BOOL ok) {
+					if (ok) [self writeFlow:tag info:info tries:tries - 1];
+					else [self writeFailed:tag];
+				}];
+			return [self writeFailed:tag];
+		}
+		info[@"capacity"] = @(capacity);
+		info[@"writable"] = @(status == NFCNDEFStatusReadWrite);
+		info[@"state"] = status == NFCNDEFStatusReadWrite ? @"Se puede escribir" : status == NFCNDEFStatusReadOnly ? @"Solo lectura" : @"Sin formato NDEF";
+		[self runWrite:tag status:status capacity:capacity info:info];
+	}];
+}
+
+- (void)writeFailed:(AnyTag)tag {
+	if (tag.type == NFCTagTypeMiFare && [tag asNFCMiFareTag].mifareFamily == NFCMiFareUnknown)
+		return [self fail:@"Parece una tarjeta MIFARE Classic. El iPhone no puede escribir en ella: iOS no da acceso a su cifrado."];
+	[self fail:@"No se pudo preparar la escritura. Mantén la etiqueta pegada al iPhone, sin moverla, y prueba otra vez."];
+}
+
+- (void)runWrite:(AnyTag)tag status:(NFCNDEFStatus)status capacity:(NSUInteger)capacity info:(NSMutableDictionary *)info {
+	switch (_mode) {
 		case WaveModeWrite:
 		case WaveModeErase: {
 			if (status == NFCNDEFStatusReadOnly) return [self fail:@"La etiqueta es de solo lectura."];
@@ -160,10 +251,7 @@ typedef id<NFCTag, NFCNDEFTag> AnyTag;
 			}];
 			return;
 		}
-		case WaveModeFormat:
-		case WaveModeReadRaw:
-		case WaveModeWriteRaw:
-		case WaveModeCommand: return;
+		default: return;
 	}
 }
 
