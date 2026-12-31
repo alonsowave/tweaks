@@ -7,6 +7,7 @@ Todos mis tweaks para iOS con jailbreak, en un solo repositorio y una sola fuent
 | Tweak | Qué hace |
 | --- | --- |
 | [BegoneCIA Supercharged](tweaks/BegoneCIA-Supercharged) | Bloquea micrófono, cámara y ubicación desde el Centro de Control |
+| [WatchedPlus](tweaks/WatchedPlus) | Empareja un Apple Watch con un watchOS más nuevo de lo que admite tu iOS |
 | [NFC Writer Wave](tweaks/NFC-Writer-Wave) | App para leer y escribir etiquetas NFC |
 
 ## Añadir o actualizar un tweak
