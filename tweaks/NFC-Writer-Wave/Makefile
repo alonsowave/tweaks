@@ -1,6 +1,6 @@
 # Sirve en macOS, en Linux (clang y lld) y en el propio iPhone (theos-dependencies)
 NAME = NFC Writer Wave
-VERSION = 1.0.0
+VERSION = 1.0.1
 SDK ?= /var/jb/theos/sdks/iPhoneOS16.5.sdk
 CC = clang
 LDID ?= ldid

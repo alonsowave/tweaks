@@ -6,12 +6,12 @@ Codename: ios
 Architectures: iphoneos-arm iphoneos-arm64
 Components: main
 Description: Tweaks para iOS con jailbreak
-Date: Wed, 30 Dec 2026 23:50:05 GMT
+Date: Thu, 31 Dec 2026 00:17:50 GMT
 MD5Sum:
- 6fc47708d6958c0d33eb518046420563 1415 Packages
- d03d20855f15cd6ad1a199ba35b3e11a 780 Packages.gz
- 25b642f9aac6bcaee99c3695fe3177ac 895 Packages.bz2
+ 7da2af21af2d15e64a79d6df86121fa0 1415 Packages
+ 3984c38ff68b546bf49bd12ecac946e6 775 Packages.gz
+ 2ed7b147046988c3b726d41b21342282 888 Packages.bz2
 SHA256:
- 40f8dedf57a9bc8df5d3b2e9c52bde7ea5533c5f6623c39d91058c690bfaf48d 1415 Packages
- 3aaf586d97dfde369eadb4e813ff9cc2fa62f4f02aa8e81e8fa7b1611cdbf490 780 Packages.gz
- f901589f94dacd153471e45d67a7b9da2f72d29c03a388c487f3a942c1a509e5 895 Packages.bz2
+ 747f916c2f82e190526a3806057d1731be82a346b8be2581e3bb5574ae3ea9e6 1415 Packages
+ b91860e30ceeb42bfa3dbebb689e161d0f284dc1cc0d600f13af21e12d34857a 775 Packages.gz
+ 4b89c10ddfc24d66c62fd8fa6a76c2fa0fb2feb4aa442d20eaff67c628db02fa 888 Packages.bz2

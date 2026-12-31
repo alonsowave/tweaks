@@ -16,14 +16,14 @@ SHA256: ae09f650a7b1cec22d9d6dc92a74f134c2072ecadff7bfa64fdc32e88138f10d
 
 Package: com.alonsowave.writerwave
 Name: NFC Writer Wave
-Version: 1.0.0
+Version: 1.0.1
 Architecture: iphoneos-arm64
 Description: Lee y escribe etiquetas NFC: enlaces, texto, Wi-Fi, contactos, teléfonos, SMS, correos y ubicaciones. También borra, da formato, bloquea y muestra la memoria de las etiquetas.
 Depends: firmware (>= 15.0), uikittools
 Maintainer: alonsowave
 Author: alonsowave
 Section: Utilities
-Filename: debs/NFCWriterWave_1.0.0_rootless_iphoneos-arm64.deb
-Size: 71120
-MD5sum: 24f15326209cfd881766c66fc18246fa
-SHA256: 0293ffcd4648787cb59633b5ef6097423bce5442d3d0c3e63a014e22b5877c7d
+Filename: debs/NFCWriterWave_1.0.1_rootless_iphoneos-arm64.deb
+Size: 72536
+MD5sum: d8aed53effa328120b40f628631da501
+SHA256: e4df51f005d25aa9578047ec6f9ac75e0d9ac34069245a13080ad9cbdde1728f
